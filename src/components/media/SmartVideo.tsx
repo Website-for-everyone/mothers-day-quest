@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Film, Volume2, VolumeX } from "lucide-react";
+import { Film, Loader2, Volume2, VolumeX } from "lucide-react";
 import { withBasePath } from "@/lib/assetPath";
 
 interface SmartVideoProps {
@@ -32,11 +32,13 @@ export function SmartVideo({
   accentColor = "#A9D2FF",
 }: SmartVideoProps) {
   const [hasError, setHasError] = useState(!src);
+  const [isLoading, setIsLoading] = useState(Boolean(src));
   const [isMuted, setIsMuted] = useState(mutedByDefault);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     setHasError(!src);
+    setIsLoading(Boolean(src));
   }, [src]);
 
   useEffect(() => {
@@ -87,10 +89,23 @@ export function SmartVideo({
         autoPlay={autoPlay}
         muted={isMuted}
         playsInline
-        preload="metadata"
-        onError={() => setHasError(true)}
+        preload="auto"
+        onLoadedData={() => setIsLoading(false)}
+        onCanPlay={() => setIsLoading(false)}
+        onError={() => {
+          setIsLoading(false);
+          setHasError(true);
+        }}
         className={videoClassName}
       />
+      {isLoading && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/35 backdrop-blur-xs">
+          <div className="liquid-glass-pill flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold text-[#4A413D]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span>Загрузка видео...</span>
+          </div>
+        </div>
+      )}
       {showMuteToggle && (
         <button
           type="button"

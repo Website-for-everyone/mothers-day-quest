@@ -6,10 +6,10 @@ import {
   Award,
   Brain,
   Check,
-  Film,
   Gift,
   Heart,
   Lock,
+  Music,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -67,7 +67,7 @@ const ISLAND_NODES: IslandNodeMeta[] = [
     themeId: "module4",
     xPct: 79,
     yPct: 58,
-    icon: Film,
+    icon: Music,
     lockHint: "Откроется после прохождения обоих верхних островов: «Архив памяти» и «Штаб супергероя».",
   },
   {
@@ -78,7 +78,7 @@ const ISLAND_NODES: IslandNodeMeta[] = [
     xPct: 50,
     yPct: 86,
     icon: Award,
-    lockHint: "Откроется после прохождения «Комнаты телепатии» и «Кинотеатра».",
+    lockHint: "Откроется после прохождения «Комнаты телепатии» и «Музыкального зала».",
   },
 ];
 

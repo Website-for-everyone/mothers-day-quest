@@ -16,6 +16,7 @@ interface ModuleShellProps {
   symbol: SymbolChar;
   passiveLabel?: string;
   gameLabel?: string;
+  persistentBanner?: React.ReactNode;
   renderPassive: (goToGame: () => void) => React.ReactNode;
   renderGame: () => React.ReactNode;
 }
@@ -27,6 +28,7 @@ export function ModuleShell({
   symbol,
   passiveLabel = "Душевная часть",
   gameLabel = "Мини-игра",
+  persistentBanner,
   renderPassive,
   renderGame,
 }: ModuleShellProps) {
@@ -134,6 +136,8 @@ export function ModuleShell({
           </button>
         </div>
       </GlassCard>
+
+      {persistentBanner && <div className="mt-5">{persistentBanner}</div>}
 
       {/* Active Stage Content */}
       <AnimatePresence mode="wait">

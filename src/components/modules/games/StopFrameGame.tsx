@@ -2,7 +2,17 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Film, MessageCircleHeart, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  FastForward,
+  Film,
+  Loader2,
+  MessageCircleHeart,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import { questData } from "@/data/questData";
 import { QUEST_THEMES } from "@/lib/themes";
 import { withBasePath } from "@/lib/assetPath";
@@ -26,18 +36,21 @@ export function StopFrameGame({ alreadyCompleted, onWin }: StopFrameGameProps) {
   const [wrongComment, setWrongComment] = useState<string | null>(null);
   const [solvedCurrent, setSolvedCurrent] = useState(false);
   const [allDone, setAllDone] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
 
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [demoTime, setDemoTime] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const round = rounds[roundIdx];
+  const nextRound = rounds[roundIdx + 1];
 
   useEffect(() => {
     setPhase("ready");
     setWrongComment(null);
     setSolvedCurrent(false);
     setIsDemoMode(!round.videoPath);
+    setIsBuffering(Boolean(round.videoPath));
     setDemoTime(0);
   }, [roundIdx, round.videoPath]);
 
@@ -129,6 +142,9 @@ export function StopFrameGame({ alreadyCompleted, onWin }: StopFrameGameProps) {
   };
 
   const handleNextRound = () => {
+    if (videoRef.current) {
+      videoRef.current.pause();
+    }
     if (roundIdx + 1 < rounds.length) {
       setRoundIdx((prev) => prev + 1);
     } else {
@@ -174,6 +190,19 @@ export function StopFrameGame({ alreadyCompleted, onWin }: StopFrameGameProps) {
 
   return (
     <GlassCard variant="strong" glowShadow={theme.glowShadow} className="p-5 sm:p-7">
+      {/* Hidden preloader for the next round's video so switching rounds feels instant */}
+      {nextRound?.videoPath && (
+        <video
+          key={`preload-${nextRound.id}`}
+          src={withBasePath(nextRound.videoPath)}
+          preload="auto"
+          muted
+          playsInline
+          className="hidden"
+          aria-hidden="true"
+        />
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 className="font-display text-xl font-extrabold text-[#2F2A28]">
@@ -192,7 +221,7 @@ export function StopFrameGame({ alreadyCompleted, onWin }: StopFrameGameProps) {
 
       <p className="mt-4 text-center text-sm font-bold text-[#3D334D]">{round.title}</p>
 
-      {/* Portrait 9:16 Video Frame so Stories text & frames are 100% uncropped */}
+      {/* Portrait 9:16 Video Frame */}
       <div className="relative mx-auto mt-3 aspect-[9/16] w-full max-w-[290px] sm:max-w-[330px] overflow-hidden rounded-3xl border-2 border-white/90 bg-[#1B181C] shadow-xl">
         {!isDemoMode && round.videoPath ? (
           <video
@@ -200,11 +229,16 @@ export function StopFrameGame({ alreadyCompleted, onWin }: StopFrameGameProps) {
             ref={videoRef}
             src={withBasePath(round.videoPath)}
             playsInline
-            preload="metadata"
+            preload="auto"
             controls={phase === "playing_post" || phase === "ended"}
+            onLoadedData={() => setIsBuffering(false)}
+            onCanPlay={() => setIsBuffering(false)}
+            onWaiting={() => setIsBuffering(true)}
+            onPlaying={() => setIsBuffering(false)}
             onTimeUpdate={handleVideoTimeUpdate}
             onEnded={handleVideoEnded}
             onError={() => {
+              setIsBuffering(false);
               setIsDemoMode(true);
               setDemoTime(0);
               setPhase("ready");
@@ -253,15 +287,31 @@ export function StopFrameGame({ alreadyCompleted, onWin }: StopFrameGameProps) {
 
         {/* Initial Ready Overlay */}
         {phase === "ready" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/25 p-4 backdrop-blur-[2px]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/25 p-4 backdrop-blur-[2px]">
             <GlassButton themeId="module5" size="lg" onClick={startOrPlay}>
               <Play className="h-5 w-5 fill-current" />
               <span>Смотреть видео</span>
             </GlassButton>
+            {isBuffering && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-[11px] font-bold text-[#4A413D]">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>Подгружаем видео...</span>
+              </span>
+            )}
           </div>
         )}
 
-        {/* Paused corner badge so the frozen frame itself remains clearly visible */}
+        {/* Active Buffering Pill during playback */}
+        {phase !== "ready" && phase !== "frozen" && isBuffering && (
+          <div className="pointer-events-none absolute top-3 left-3 right-3 flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#4A413D] shadow-md">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>Буферизация...</span>
+            </span>
+          </div>
+        )}
+
+        {/* Paused corner badge */}
         {phase === "frozen" && (
           <div className="pointer-events-none absolute top-3 left-3 right-3 flex justify-center">
             <span
@@ -275,7 +325,7 @@ export function StopFrameGame({ alreadyCompleted, onWin }: StopFrameGameProps) {
         )}
       </div>
 
-      {/* STOP-FRAME Question Panel docked cleanly below video */}
+      {/* STOP-FRAME Question Panel */}
       <AnimatePresence>
         {phase === "frozen" && (
           <motion.div
@@ -330,13 +380,28 @@ export function StopFrameGame({ alreadyCompleted, onWin }: StopFrameGameProps) {
         )}
       </AnimatePresence>
 
-      {/* Bottom Controls for playing / ended */}
+      {/* Bottom Controls for playing_post (with SKIP button!) and ended */}
       <div className="mt-4 flex flex-col items-center gap-3">
         {phase === "playing_post" && (
-          <p className="inline-flex items-center gap-2 text-center text-sm font-bold text-[#56388F]">
-            <Sparkles className="h-4 w-4 shrink-0" />
-            <span>{round.successComment}</span>
-          </p>
+          <div className="flex w-full flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-white/90 bg-white/75 p-4">
+            <p className="inline-flex items-center gap-2 text-sm font-bold text-[#56388F]">
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span>{round.successComment}</span>
+            </p>
+            <GlassButton
+              variant="secondary"
+              size="sm"
+              onClick={handleNextRound}
+              className="shrink-0"
+            >
+              <FastForward className="h-4 w-4 text-[#56388F]" />
+              <span>
+                {roundIdx + 1 < rounds.length
+                  ? "Пропустить видео →"
+                  : "Пропустить и забрать ~"}
+              </span>
+            </GlassButton>
+          </div>
         )}
 
         {phase === "ended" && (

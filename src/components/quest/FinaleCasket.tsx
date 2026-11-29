@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { ArrowLeft, Gift, Heart, Mic, Sparkles, Video } from "lucide-react";
@@ -23,6 +23,8 @@ export function FinaleCasket() {
   const [inserted, setInserted] = useState<SymbolChar[]>([]);
   const [stage, setStage] = useState<CasketStage>("collecting");
   const [flippedToLetters, setFlippedToLetters] = useState(false);
+  const autoInsertTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const autoInsertingRef = useRef(false);
 
   const launchCelebration = () => {
     try {
@@ -57,22 +59,32 @@ export function FinaleCasket() {
   useEffect(() => {
     if (inserted.length === order.length && stage === "collecting") {
       setStage("transforming");
-      const t1 = setTimeout(() => {
-        setFlippedToLetters(true);
-        launchCelebration();
-      }, 450);
-
-      const t2 = setTimeout(() => {
-        setStage("opened");
-        markFinaleCompleted();
-      }, 1750);
-
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-      };
     }
-  }, [inserted.length, order.length, stage, markFinaleCompleted]);
+  }, [inserted.length, order.length, stage]);
+
+  useEffect(() => {
+    if (stage !== "transforming") return;
+    const t1 = setTimeout(() => {
+      setFlippedToLetters(true);
+      launchCelebration();
+    }, 400);
+
+    const t2 = setTimeout(() => {
+      setStage("opened");
+      markFinaleCompleted();
+    }, 1700);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [stage, markFinaleCompleted]);
+
+  useEffect(() => {
+    return () => {
+      autoInsertTimersRef.current.forEach(clearTimeout);
+    };
+  }, []);
 
   const insertSymbol = (sym: SymbolChar) => {
     if (stage !== "collecting") return;
@@ -81,12 +93,14 @@ export function FinaleCasket() {
   };
 
   const insertAllSymbols = () => {
-    if (stage !== "collecting") return;
+    if (stage !== "collecting" || autoInsertingRef.current) return;
+    autoInsertingRef.current = true;
     const remaining = order.filter((s) => !inserted.includes(s));
     remaining.forEach((sym, idx) => {
-      setTimeout(() => {
+      const id = setTimeout(() => {
         setInserted((prev) => (prev.includes(sym) ? prev : [...prev, sym]));
       }, idx * 140);
+      autoInsertTimersRef.current.push(id);
     });
   };
 
